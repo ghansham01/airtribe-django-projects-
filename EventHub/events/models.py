@@ -17,7 +17,7 @@ class Event(models.Model):
       available_seats = models.PositiveIntegerField()
 
       status = models.CharField(
-            max_length=10,
+            max_length=20,
             choices=STATUS_CHOICES,
             default='upcoming',
       )
@@ -28,19 +28,25 @@ class Event(models.Model):
             return f"{self.title} at {self.venue} on {self.date}"
 
       class Meta:
-            ordering = ['-date']
+            ordering = ['date']
 
 
 class Reservation(models.Model):
       STATUS_CHOICES = [
-            ('CONFIRMED', 'Confirmed'),
-            ('CANCELLED', 'Cancelled'),
+            ('confirmed', 'Confirmed'),
+            ('cancelled', 'Cancelled'),
       ]
 
       event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='reservations')
       attendee_name = models.CharField(max_length=200)
       attendee_email = models.EmailField()
       seats_reserved = models.PositiveIntegerField()
+
+      status = models.CharField(
+            max_length=20,
+            choices=STATUS_CHOICES,
+            default='confirmed',
+      )
 
       created_at = models.DateTimeField(auto_now_add=True)
 

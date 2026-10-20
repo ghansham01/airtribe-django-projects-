@@ -22,7 +22,7 @@ class EventViewSet(viewsets.ModelViewSet):
             if status_param:
                   queryset = queryset.filter(status=status_param)
             if venue_param:
-                  queryset = queryset.filter(venue=venue_param)
+                  queryset = queryset.filter(venue__icontains=venue_param)
 
             return queryset
 

@@ -7,10 +7,20 @@ class EventSerializer(serializers.ModelSerializer):
 
       class Meta:
             model = Event
-            fields = '__all__'
+            fields = [
+                  'id', 
+                  'title', 
+                  'venue', 
+                  'date', 
+                  'total_seats',
+                  'available_seats', 
+                  'status', 
+                  'created_at', 
+                  'reservations_count'
+                  ]
 
       def get_reservations_count(self, obj):
-            return Reservation.objects.filter(event=obj).count()
+            return obj.reservations.filter(status='confirmed').count()
 
       def validate(self, data):
             total_seats = data.get(
@@ -39,39 +49,33 @@ class EventSerializer(serializers.ModelSerializer):
 class ReservationSerializer(serializers.ModelSerializer):
       class Meta:
             model = Reservation
-            fields = '__all__'
+            fields = [
+                  'id', 
+                  'event', 
+                  'attendee_name', 
+                  'attendee_email',
+                  'seats_reserved', 
+                  'status', 
+                  'created_at'
+                  ]
 
             read_only_fields = ('status','created_at')
 
-      def validate(self, data):
-            if data.get('number_of_seats', 0) <= 0:
-                  raise serializers.ValidationError({
-                        'number_of_seats': 'number_of_seats must be greater than zero.'
-                  })
-            return data
-
-      def validate_number_of_seats(self, value):
-            if value <= 0:
-                  raise serializers.ValidationError(
-                        'number_of_seats must be greater than zero.'
-                  )
+      def validate_seats_reserved(self, value):
+            if value < 1:
+                  raise serializers.ValidationError('Must reserve at least 1 seat.')
             return value
 
-      def validate_event(self, data):
+      def validate(self, data):
             event = data.get(
-                  'event', 
+                  'event',
                   self.instance.event if self.instance else None
             )
 
-            if not event:
-                  raise serializers.ValidationError({
-                        'event': 'Event must be specified.'
-                  })
-
             if event.status not in ('upcoming', 'ongoing'):
-                  raise serializers.ValidationError({
-                        'event': f'Cannot reserve seats for a {event.status} event.'
-                  })
+                  raise serializers.ValidationError(
+                        f'Cannot reserve seats for a {event.status} event.'
+                  )
 
             seats = data.get(
                   'seats_reserved',
@@ -79,11 +83,9 @@ class ReservationSerializer(serializers.ModelSerializer):
             )
 
             if not self.instance and seats > event.available_seats:
-                  raise serializers.ValidationError({
-                        'seats_reserved': (
+                  raise serializers.ValidationError(
                         f'Only {event.available_seats} seat(s) available.'
                   )
-            })
 
             return data
 
@@ -92,11 +94,9 @@ class ReservationSerializer(serializers.ModelSerializer):
             seats_reserved = validated_data['seats_reserved']
 
             if seats_reserved > event.available_seats:
-                  raise serializers.ValidationError({
-                        'seats_reserved': (
+                  raise serializers.ValidationError(
                         f'Only {event.available_seats} seat(s) available.'
                   )
-            })
 
             event.available_seats -= seats_reserved
             event.save()
