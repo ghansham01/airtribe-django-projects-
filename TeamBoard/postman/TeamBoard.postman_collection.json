@@ -1,0 +1,468 @@
+{
+  "info": {
+    "name": "TeamBoard",
+    "description": "TeamBoard API checks for registration, login, knowledge-base search, and admin usage. Run the folder from top to bottom. Registration and login save access_token. admin_token is filled after you promote a company to admin and log in with that user.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "access_token",
+      "value": ""
+    },
+    {
+      "key": "admin_token",
+      "value": ""
+    },
+    {
+      "key": "client_username",
+      "value": "teamboard_client"
+    },
+    {
+      "key": "client_password",
+      "value": "Testpass123"
+    },
+    {
+      "key": "client_email",
+      "value": "client@example.com"
+    },
+    {
+      "key": "company_name",
+      "value": "Acme Analytics"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Successful registration",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "const body = pm.response.json();",
+              "pm.test('Response includes an access token', function () {",
+              "    pm.expect(body.access).to.be.a('string').and.not.empty;",
+              "});",
+              "if (body.access) {",
+              "    pm.collectionVariables.set('access_token', body.access);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{client_username}}\",\n  \"password\": \"{{client_password}}\",\n  \"email\": \"{{client_email}}\",\n  \"company_name\": \"{{company_name}}\"\n}"
+        },
+        "url": "{{base_url}}/api/auth/register/"
+      }
+    },
+    {
+      "name": "2. Duplicate username registration",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 400', function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "pm.test('Username error is returned', function () {",
+              "    pm.expect(pm.response.json()).to.have.property('username');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{client_username}}\",\n  \"password\": \"{{client_password}}\",\n  \"email\": \"other@example.com\",\n  \"company_name\": \"Other Co\"\n}"
+        },
+        "url": "{{base_url}}/api/auth/register/"
+      }
+    },
+    {
+      "name": "3. Missing registration fields",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 400', function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "const body = pm.response.json();",
+              "pm.test('Required fields are reported', function () {",
+              "    pm.expect(body).to.have.property('password');",
+              "    pm.expect(body).to.have.property('email');",
+              "    pm.expect(body).to.have.property('company_name');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"incomplete_user\"\n}"
+        },
+        "url": "{{base_url}}/api/auth/register/"
+      }
+    },
+    {
+      "name": "4. Successful login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const body = pm.response.json();",
+              "pm.test('Response includes an access token', function () {",
+              "    pm.expect(body.access).to.be.a('string').and.not.empty;",
+              "});",
+              "if (body.access) {",
+              "    pm.collectionVariables.set('access_token', body.access);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{client_username}}\",\n  \"password\": \"{{client_password}}\"\n}"
+        },
+        "url": "{{base_url}}/api/auth/login/"
+      }
+    },
+    {
+      "name": "5. Invalid login credentials",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 401', function () {",
+              "    pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{client_username}}\",\n  \"password\": \"wrong-pass-123\"\n}"
+        },
+        "url": "{{base_url}}/api/auth/login/",
+        "description": "Run after successful registration so the username exists. A wrong password returns 401. An unknown username returns 400 from the login serializer."
+      }
+    },
+    {
+      "name": "6. KB query with valid JWT",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const body = pm.response.json();",
+              "pm.test('Search results include count and results', function () {",
+              "    pm.expect(body.search).to.eql('select_related');",
+              "    pm.expect(body.count).to.be.a('number');",
+              "    pm.expect(body.results).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{access_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"search\": \"select_related\"\n}"
+        },
+        "url": "{{base_url}}/api/kb/query/",
+        "description": "Requires the seed command and a token saved by registration or login."
+      }
+    },
+    {
+      "name": "7. KB query without JWT",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 401', function () {",
+              "    pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"search\": \"select_related\"\n}"
+        },
+        "url": "{{base_url}}/api/kb/query/"
+      }
+    },
+    {
+      "name": "8. KB query with missing or blank search",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 400', function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "pm.test('Search field is reported', function () {",
+              "    pm.expect(pm.response.json()).to.have.property('search');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{access_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"search\": \"   \"\n}"
+        },
+        "url": "{{base_url}}/api/kb/query/",
+        "description": "A missing search field also returns 400. This request sends a blank value."
+      }
+    },
+    {
+      "name": "9. KB query with no matching results",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const body = pm.response.json();",
+              "pm.test('Empty result set is returned', function () {",
+              "    pm.expect(body.count).to.eql(0);",
+              "    pm.expect(body.results).to.eql([]);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{access_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"search\": \"zzz-no-such-keyword\"\n}"
+        },
+        "url": "{{base_url}}/api/kb/query/",
+        "description": "A valid search with no matches still returns 200 and writes a QueryLog with results_count 0."
+      }
+    },
+    {
+      "name": "10. Admin usage summary with CLIENT token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 403', function () {",
+              "    pm.response.to.have.status(403);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{access_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{base_url}}/api/admin/usage-summary/",
+        "description": "access_token belongs to a client company created by registration."
+      }
+    },
+    {
+      "name": "11. Admin usage summary with ADMIN token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const body = pm.response.json();",
+              "pm.test('Summary contains platform totals', function () {",
+              "    pm.expect(body).to.have.property('total_queries');",
+              "    pm.expect(body).to.have.property('active_companies');",
+              "    pm.expect(body.top_search_terms).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{admin_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{base_url}}/api/admin/usage-summary/",
+        "description": "Set admin_token first. Register a second user, set that company's role to admin in the Django shell, log in, and paste the access token into the admin_token collection variable. Registration itself always creates a client."
+      }
+    }
+  ]
+}
